@@ -16,7 +16,9 @@ dev: build run
 check:
 	@echo "Checking prerequisites..."
 	@command -v git >/dev/null 2>&1 || { echo "git is not installed"; exit 1; }
-	@command -v xcodebuild >/dev/null 2>&1 || { echo "xcodebuild is not installed (need Xcode)"; exit 1; }
+	@command -v cmake >/dev/null 2>&1 || { echo "cmake is not installed (need CMake 3.28.0+)"; exit 1; }
+	@command -v xcodebuild >/dev/null 2>&1 || { echo "xcodebuild is not installed (need full Xcode)"; exit 1; }
+	@xcodebuild -version >/dev/null 2>&1 || { echo "xcodebuild is present but unusable. Install full Xcode, open it once, then run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"; exit 1; }
 	@command -v swift >/dev/null 2>&1 || { echo "swift is not installed"; exit 1; }
 	@echo "Prerequisites OK"
 
