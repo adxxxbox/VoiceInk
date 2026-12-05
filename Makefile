@@ -21,6 +21,7 @@ check:
 	@command -v xcodebuild >/dev/null 2>&1 || { echo "xcodebuild is not installed (need full Xcode)"; exit 1; }
 	@xcodebuild -version >/dev/null 2>&1 || { echo "xcodebuild is present but unusable. Install full Xcode, open it once, then run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"; exit 1; }
 	@command -v swift >/dev/null 2>&1 || { echo "swift is not installed"; exit 1; }
+	@xcrun metal --version >/dev/null 2>&1 || { echo "Metal Toolchain is not installed (needed to build mlx-swift shaders). Run: xcodebuild -downloadComponent MetalToolchain"; exit 1; }
 	@echo "Prerequisites OK"
 
 healthcheck: check
@@ -50,7 +51,13 @@ build: setup
 # Build locally with stable Apple Development signing when available.
 local: check setup
 	@echo "Building VoiceInk for local use (no Apple Developer certificate required)..."
-	@rm -rf "$(LOCAL_DERIVED_DATA)"
+	@# Rename before deleting: Finder can drop .DS_Store files into a directory
+	@# while rm -rf walks it, which makes rm fail with "Directory not empty".
+	@# A rename is atomic, so nothing can write into the old path afterwards.
+	@if [ -d "$(LOCAL_DERIVED_DATA)" ]; then \
+		mv "$(LOCAL_DERIVED_DATA)" "$$(mktemp -d "$(LOCAL_DERIVED_DATA).trash.XXXXXX")/old"; \
+	fi
+	@rm -rf "$(LOCAL_DERIVED_DATA)".trash.* 2>/dev/null || true
 	@SIGNING_IDENTITY="$(LOCAL_CODESIGN_IDENTITY)"; \
 	if [ -z "$$SIGNING_IDENTITY" ]; then \
 		SIGNING_IDENTITIES=$$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development: / { print $$2 }'); \
